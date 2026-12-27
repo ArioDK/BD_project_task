@@ -3,10 +3,10 @@ use axum::{Json, http::StatusCode};
 use chrono::NaiveDate;
 use deadpool_postgres::Pool;
 
-use crate::error::AppError;
+use crate::error::{AppError, check_body};
 use crate::models::{Student, StudentInput, StudentPatch};
 
-const SELECT: &str = "
+pub const SELECT: &str = "
     SELECT s.student_id, s.last_name, s.first_name, s.middle_name, s.birth_date::text AS birth_date,
            c.class_id, c.number, c.letter
     FROM student s
@@ -79,8 +79,9 @@ async fn class_exists(conn: &deadpool_postgres::Client, class_id: i32) -> Result
 // POST /api/students - создать студента
 pub async fn create(
     State(pool): State<Pool>,
-    Json(input): Json<StudentInput>,
+    body: Result<Json<StudentInput>, axum::extract::rejection::JsonRejection>,
 ) -> Result<(StatusCode, Json<Student>), AppError> {
+    let input = check_body(body)?;
     let conn = pool.get().await.map_err(|e| AppError::Db(e.to_string()))?;
 
     let mut errors = validate(
@@ -122,8 +123,9 @@ pub async fn create(
 pub async fn update(
     State(pool): State<Pool>,
     Path(student_id): Path<i32>,
-    Json(patch): Json<StudentPatch>,
+    body: Result<Json<StudentPatch>, axum::extract::rejection::JsonRejection>,
 ) -> Result<Json<Student>, AppError> {
+    let patch = check_body(body)?;
     let conn = pool.get().await.map_err(|e| AppError::Db(e.to_string()))?;
     let old = match find(&conn, student_id).await? {
         Some(old) => old,

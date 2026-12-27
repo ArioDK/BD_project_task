@@ -1,7 +1,10 @@
+mod classes;
 mod db;
 mod error;
 mod models;
 mod normatives;
+mod passes;
+mod search;
 mod students;
 
 use axum::Router;
@@ -27,6 +30,14 @@ async fn main() {
     }
 
     let app = Router::new()
+        // справочники
+        .route("/api/classes", get(classes::list).post(classes::create))
+        .route(
+            "/api/classes/{class_id}",
+            get(classes::get)
+                .put(classes::update)
+                .delete(classes::delete),
+        )
         .route(
             "/api/normatives",
             get(normatives::list).post(normatives::create),
@@ -37,12 +48,25 @@ async fn main() {
                 .put(normatives::update)
                 .delete(normatives::delete),
         )
+        // зависимая таблица и поиск по ней
         .route("/api/students", get(students::list).post(students::create))
+        .route("/api/students/search", get(search::search))
         .route(
             "/api/students/{student_id}",
             get(students::get)
                 .put(students::update)
                 .delete(students::delete),
+        )
+        // таблица пересечений
+        .route(
+            "/api/students/{student_id}/normatives",
+            get(passes::list).post(passes::create),
+        )
+        .route(
+            "/api/students/{student_id}/normatives/{norm_id}",
+            get(passes::list_one)
+                .put(passes::update)
+                .delete(passes::delete),
         )
         .with_state(pool);
 

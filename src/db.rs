@@ -19,6 +19,10 @@ const MIGRATIONS: &[(&str, &str)] = &[
         include_str!("../migrations/0004_student_normatives.sql"),
     ),
     ("0006_seed.sql", include_str!("../migrations/0006_seed.sql")),
+    (
+        "0007_grade_function.sql",
+        include_str!("../migrations/0007_grade_function.sql"),
+    ),
 ];
 
 // DSN берём из переменной окружения DATABASE_URL

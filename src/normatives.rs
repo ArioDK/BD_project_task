@@ -2,7 +2,7 @@ use axum::extract::{Path, State};
 use axum::{Json, http::StatusCode};
 use deadpool_postgres::Pool;
 
-use crate::error::AppError;
+use crate::error::{AppError, check_body};
 use crate::models::{Normative, NormativeInput, NormativePatch};
 
 // GET /api/normatives - все нормативы
@@ -65,8 +65,9 @@ fn validate(
 // POST /api/normatives - создать норматив
 pub async fn create(
     State(pool): State<Pool>,
-    Json(input): Json<NormativeInput>,
+    body: Result<Json<NormativeInput>, axum::extract::rejection::JsonRejection>,
 ) -> Result<(StatusCode, Json<Normative>), AppError> {
+    let input = check_body(body)?;
     let errors = validate(
         &input.name,
         &input.unit,
@@ -80,7 +81,6 @@ pub async fn create(
     }
 
     let conn = pool.get().await.map_err(|e| AppError::Db(e.to_string()))?;
-    // при повторяющемся имени база выбросит 23505, он превратится в Unique
     let row = conn
         .query_one(
             "INSERT INTO normatives (name, unit, threshold_3, threshold_4, threshold_5, direction)
@@ -103,8 +103,9 @@ pub async fn create(
 pub async fn update(
     State(pool): State<Pool>,
     Path(norm_id): Path<i32>,
-    Json(patch): Json<NormativePatch>,
+    body: Result<Json<NormativePatch>, axum::extract::rejection::JsonRejection>,
 ) -> Result<Json<Normative>, AppError> {
+    let patch = check_body(body)?;
     let conn = pool.get().await.map_err(|e| AppError::Db(e.to_string()))?;
     let old: Normative = match conn
         .query_opt("SELECT * FROM normatives WHERE norm_id = $1", &[&norm_id])
