@@ -2,6 +2,7 @@ mod db;
 mod error;
 mod models;
 mod normatives;
+mod students;
 
 use axum::Router;
 use axum::routing::get;
@@ -35,6 +36,13 @@ async fn main() {
             get(normatives::get)
                 .put(normatives::update)
                 .delete(normatives::delete),
+        )
+        .route("/api/students", get(students::list).post(students::create))
+        .route(
+            "/api/students/{student_id}",
+            get(students::get)
+                .put(students::update)
+                .delete(students::delete),
         )
         .with_state(pool);
 

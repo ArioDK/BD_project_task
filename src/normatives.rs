@@ -45,7 +45,7 @@ fn validate(
     if unit.trim().is_empty() {
         errors.push(("unit".into(), "Must be NOT NULL".into()));
     }
-    
+
     match direction {
         "asc" if !(t3 <= t4 && t4 <= t5) => {
             errors.push(("thresholds".into(), "For asc thresholds must grow".into()));
