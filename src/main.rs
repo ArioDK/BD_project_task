@@ -1,4 +1,10 @@
 mod db;
+mod error;
+mod models;
+mod normatives;
+
+use axum::Router;
+use axum::routing::get;
 
 #[tokio::main]
 async fn main() {
@@ -18,5 +24,23 @@ async fn main() {
         eprintln!("Migrations failed: {e}");
         return;
     }
-    println!("Database is ready");
+
+    let app = Router::new()
+        .route(
+            "/api/normatives",
+            get(normatives::list).post(normatives::create),
+        )
+        .route(
+            "/api/normatives/{norm_id}",
+            get(normatives::get)
+                .put(normatives::update)
+                .delete(normatives::delete),
+        )
+        .with_state(pool);
+
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:8000")
+        .await
+        .expect("port 8000 is busy");
+    println!("Server started: http://127.0.0.1:8000");
+    axum::serve(listener, app).await.unwrap();
 }

@@ -1,11 +1,19 @@
 use deadpool_postgres::{Manager, ManagerConfig, Pool, RecyclingMethod};
 use tokio_postgres::NoTls;
 
-// файлы миграций зашиваются в бинарник на этапе компиляции
 const MIGRATIONS: &[(&str, &str)] = &[
-    ("0001_classes.sql", include_str!("../migrations/0001_classes.sql")),
-    ("0002_student.sql", include_str!("../migrations/0002_student.sql")),
-    ("0003_normatives.sql", include_str!("../migrations/0003_normatives.sql")),
+    (
+        "0001_classes.sql",
+        include_str!("../migrations/0001_classes.sql"),
+    ),
+    (
+        "0002_student.sql",
+        include_str!("../migrations/0002_student.sql"),
+    ),
+    (
+        "0003_normatives.sql",
+        include_str!("../migrations/0003_normatives.sql"),
+    ),
     (
         "0004_student_normatives.sql",
         include_str!("../migrations/0004_student_normatives.sql"),
@@ -52,11 +60,8 @@ pub async fn migrate(pool: &Pool) -> Result<(), tokio_postgres::Error> {
         // одна миграция применяется целиком или не применяется вообще
         let tx = conn.transaction().await?;
         tx.batch_execute(sql).await?;
-        tx.execute(
-            "INSERT INTO schema_migrations (name) VALUES ($1)",
-            &[&name],
-        )
-        .await?;
+        tx.execute("INSERT INTO schema_migrations (name) VALUES ($1)", &[&name])
+            .await?;
         tx.commit().await?;
         println!("applied: {name}");
     }
